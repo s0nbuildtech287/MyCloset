@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiClient } from '../../api/client';
 import type { ClothingItem } from '../../../../shared/types';
-import { Upload, X, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
+import { Upload, Camera, X, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { useClosetStore } from '../../store/closetStore';
 
 interface ItemFormProps {
@@ -46,7 +46,7 @@ export default function ItemForm({ initialItem, onSuccess, onCancel }: ItemFormP
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadMethod, setUploadMethod] = useState<'file' | 'url'>('file');
   const [imageUrl, setImageUrl] = useState('');
-  const [removeBg, setRemoveBg] = useState(true);
+  const [removeBg, setRemoveBg] = useState(false);
 
 
 
@@ -108,13 +108,70 @@ export default function ItemForm({ initialItem, onSuccess, onCancel }: ItemFormP
     fetchRecentAndStats();
   }, [initialItem, activeClosetId]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressImageFile = (file: File, maxSize = 1400, quality = 0.85): Promise<File> => {
+    return new Promise((resolve) => {
+      if (!file.type.startsWith('image/')) {
+        resolve(file);
+        return;
+      }
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        let { width, height } = img;
+        if (width <= maxSize && height <= maxSize && file.size <= 4 * 1024 * 1024) {
+          resolve(file);
+          return;
+        }
+        if (width > height && width > maxSize) {
+          height = Math.round((height * maxSize) / width);
+          width = maxSize;
+        } else if (height > maxSize) {
+          width = Math.round((width * maxSize) / height);
+          height = maxSize;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const hasAlpha = file.type === 'image/png' || file.type === 'image/webp';
+        const outType = hasAlpha ? file.type : 'image/jpeg';
+        const outExt = hasAlpha ? (file.type === 'image/webp' ? 'webp' : 'png') : 'jpg';
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo';
+            resolve(new File([blob], `${baseName}.${outExt}`, { type: outType }));
+          },
+          outType,
+          quality
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+  };
+
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setImageFile(file);
-      const previewUrl = URL.createObjectURL(file);
+      const processedFile = await compressImageFile(file);
+      setImageFile(processedFile);
+      const previewUrl = URL.createObjectURL(processedFile);
       setImagePreview(previewUrl);
     }
+    e.target.value = '';
   };
 
   const handleClearImage = () => {
@@ -337,7 +394,8 @@ export default function ItemForm({ initialItem, onSuccess, onCancel }: ItemFormP
                     <button
                       type="button"
                       onClick={handleClearImage}
-                      className="absolute top-2 right-2 bg-stone-900/80 hover:bg-stone-900 text-white p-1.5 rounded-full transition-colors opacity-0 group-hover:opacity-100"
+                      aria-label="Xóa ảnh"
+                      className="absolute top-2 right-2 bg-stone-900/80 hover:bg-stone-900 text-white p-1.5 rounded-full transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -367,17 +425,30 @@ export default function ItemForm({ initialItem, onSuccess, onCancel }: ItemFormP
                 )}
               </div>
             ) : uploadMethod === 'file' ? (
-              <div className="relative aspect-square w-full border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-xl flex flex-col items-center justify-center p-6 bg-[#FAF6F1]/10 dark:bg-stone-900/10 hover:bg-[#FAF6F1]/20 dark:hover:bg-stone-900/20 transition-colors cursor-pointer w-full">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                  required={!isEditMode}
-                />
-                <Upload className="h-10 w-10 text-stone-400 mb-2" />
-                <p className="text-sm font-medium text-stone-700 dark:text-stone-300">Tải lên hình ảnh</p>
-                <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">JPEG, PNG, WEBP lên tới 5MB</p>
+              <div className="w-full space-y-3">
+                <label className="flex items-center justify-center gap-2 w-full py-3.5 px-4 bg-[#C4704F] hover:bg-[#b05d3d] active:scale-[0.99] text-white rounded-xl text-sm font-bold cursor-pointer shadow-sm transition-all">
+                  <Camera className="h-5 w-5" />
+                  <span>Chụp ảnh bằng Camera</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                </label>
+
+                <div className="relative aspect-square w-full border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-xl flex flex-col items-center justify-center p-6 bg-[#FAF6F1]/10 dark:bg-stone-900/10 hover:bg-[#FAF6F1]/20 dark:hover:bg-stone-900/20 transition-colors cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                  />
+                  <Upload className="h-9 w-9 text-stone-400 mb-2" />
+                  <p className="text-sm font-medium text-stone-700 dark:text-stone-300">Chọn ảnh từ thư viện</p>
+                  <p className="text-xs text-stone-400 dark:text-stone-500 mt-1 text-center">Tự động nén ảnh & hỗ trợ tách nền AI</p>
+                </div>
               </div>
             ) : (
               <div className="relative aspect-square w-full border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-xl flex flex-col items-center justify-center p-6 bg-[#FAF6F1]/10 dark:bg-stone-900/10 hover:bg-[#FAF6F1]/20 dark:hover:bg-stone-900/20 transition-all w-full gap-3">

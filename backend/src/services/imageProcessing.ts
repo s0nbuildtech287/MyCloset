@@ -106,22 +106,21 @@ export const processImageBackground = async (itemId: string, removeBg = true) =>
     });
     const fileBuffer = Buffer.from(originalResponse.data);
 
-    // 3. Compress and resize original image to max 1000px, JPEG 70%
+    // 3. Compress and resize original image to max 1000px (preserve alpha when removeBg is false)
     console.log(`Compressing original raw image for item: ${item.name}...`);
-    const compressedOriginalBuffer = await sharp(fileBuffer)
-      .resize(1000, 1000, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 70 })
-      .toBuffer();
-
-    // Overwrite original in storage with compressed version
     const originalFilename = item.originalImageUrl.split('/').pop()!;
-    await uploadToStorage(compressedOriginalBuffer, originalFilename, 'image/jpeg');
-
-    // 4. Process: remove background or just convert to WebP
-    let processedWebPBuffer: Buffer;
     const processedFilename = `processed-${path.parse(originalFilename).name}.webp`;
 
+    let compressedOriginalBuffer: Buffer;
+    let processedWebPBuffer: Buffer;
+
     if (removeBg) {
+      compressedOriginalBuffer = await sharp(fileBuffer)
+        .resize(1000, 1000, { fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 70 })
+        .toBuffer();
+      await uploadToStorage(compressedOriginalBuffer, originalFilename, 'image/jpeg');
+
       console.log(`Calling rembg Python subprocess to remove background for item: ${item.name} (${itemId})...`);
       const removedBuffer = await removeBackgroundViaPython(compressedOriginalBuffer);
 
@@ -130,10 +129,12 @@ export const processImageBackground = async (itemId: string, removeBg = true) =>
         .webp({ quality: 80 })
         .toBuffer();
     } else {
-      console.log(`Skipping background removal for item: ${item.name}. Converting to WebP...`);
-      processedWebPBuffer = await sharp(compressedOriginalBuffer)
-        .webp({ quality: 80 })
+      console.log(`Skipping background removal for item: ${item.name}. Preserving transparency as WebP...`);
+      processedWebPBuffer = await sharp(fileBuffer)
+        .resize(1000, 1000, { fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 85 })
         .toBuffer();
+      await uploadToStorage(processedWebPBuffer, originalFilename, 'image/webp');
     }
 
     // 5. Upload processed image to Supabase Storage
