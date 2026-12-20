@@ -354,7 +354,9 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
 
   // Fetch items
   const fetchItems = async () => {
-    setLoading(true);
+    if (items.length === 0) {
+      setLoading(true);
+    }
     setError('');
     const isBypass = useAuthStore.getState().accessToken === 'mock-access-token';
     
@@ -365,7 +367,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
 
       const params: any = {
         page,
-        limit: 12,
+        limit: 10,
       };
 
       if (category) params.category = category;
@@ -663,10 +665,10 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
       )}
 
       {/* Wardrobe Grid */}
-      {loading ? (
+      {loading && items.length === 0 ? (
         /* Shimmer Loading state */
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-6">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
             <div key={i} className="bg-white dark:bg-[#23201D] rounded-2xl overflow-hidden border border-stone-100 dark:border-stone-800 shadow-sm animate-pulse space-y-4 pb-4">
               <div className="aspect-square bg-stone-100 dark:bg-stone-800 w-full" />
               <div className="px-4 space-y-2">
@@ -709,6 +711,8 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
                 <img
                   src={item.processingStatus === 'done' && item.processedImageUrl ? item.processedImageUrl : item.originalImageUrl}
                   alt={item.name}
+                  loading="lazy"
+                  decoding="async"
                   className={`object-contain w-full h-full p-2 group-hover:scale-105 transition-transform duration-300 ${
                     item.processingStatus === 'pending' || item.processingStatus === 'processing' ? 'blur-sm grayscale' : ''
                   }`}
