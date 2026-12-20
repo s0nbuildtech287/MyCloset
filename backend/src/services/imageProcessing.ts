@@ -5,7 +5,7 @@ import fs from 'fs';
 import { spawn } from 'child_process';
 import { prisma } from '../db';
 import { getEmbedding, checkDuplicateItem } from './similarityService';
-import { uploadToStorage, deleteFromStorage } from './storageService';
+import { uploadToStorage, deleteFromStorage, getLocalUploadPath } from './storageService';
 
 /**
  * Tự động tìm đường dẫn Python: Ưu tiên ảo hóa venv cục bộ nếu có,
@@ -98,13 +98,18 @@ export const processImageBackground = async (itemId: string, removeBg = true) =>
       data: { processingStatus: 'processing' },
     });
 
-    // 2. Download original image from Supabase Storage
-    console.log(`Downloading original image for processing: ${item.name}...`);
-    const originalResponse = await axios.get(item.originalImageUrl, {
-      responseType: 'arraybuffer',
-      timeout: 30000,
-    });
-    const fileBuffer = Buffer.from(originalResponse.data);
+    // 2. Load original image buffer (from local /uploads/ or remote URL)
+    console.log(`Loading original image for processing: ${item.name}...`);
+    let fileBuffer: Buffer;
+    if (item.originalImageUrl.startsWith('/uploads/')) {
+      fileBuffer = await fs.promises.readFile(getLocalUploadPath(item.originalImageUrl));
+    } else {
+      const originalResponse = await axios.get(item.originalImageUrl, {
+        responseType: 'arraybuffer',
+        timeout: 30000,
+      });
+      fileBuffer = Buffer.from(originalResponse.data);
+    }
 
     // 3. Compress and resize original image to max 1000px (preserve alpha when removeBg is false)
     console.log(`Compressing original raw image for item: ${item.name}...`);

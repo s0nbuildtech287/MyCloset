@@ -8,6 +8,9 @@ import { uploadToStorage, deleteFromStorage } from '../services/storageService';
 import path from 'path';
 import axios from 'axios';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isValidUuid = (val: unknown): val is string => typeof val === 'string' && UUID_REGEX.test(val);
+
 // Helper to delete a file from storage safely (handles both Supabase URLs and legacy local paths)
 const deleteStorageFile = async (imageUrl: string) => {
   try {
@@ -87,7 +90,7 @@ export const createItem = async (req: AuthenticatedRequest, res: Response) => {
       price = parseFloat(req.body.price);
     }
 
-    let targetClosetId = req.body.closetId || null;
+    let targetClosetId = isValidUuid(req.body.closetId) ? req.body.closetId : null;
 
     if (!targetClosetId) {
       const defaultCloset = await prisma.closet.findFirst({
@@ -166,7 +169,7 @@ export const getItems = async (req: AuthenticatedRequest, res: Response) => {
       where.condition = condition as string;
     }
 
-    let targetClosetId = closetId as string | undefined;
+    let targetClosetId = isValidUuid(closetId) ? closetId : undefined;
     if (!targetClosetId && closetId !== 'all') {
       const defaultCloset = await prisma.closet.findFirst({
         where: { userId, isDefault: true }
