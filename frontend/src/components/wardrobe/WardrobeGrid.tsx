@@ -6,6 +6,7 @@ import ImageEditor from './ImageEditor';
 import ConfirmModal from '../common/ConfirmModal';
 
 import { useClosetStore } from '../../store/closetStore';
+import { SUB_CATEGORIES_BY_CATEGORY } from '../../utils/subCategories';
 import { useAuthStore } from '../../store/authStore';
 import { Heart, Search, Edit3, Trash2, Tag, Calendar, ShoppingBag, Scissors, AlertTriangle } from 'lucide-react';
 
@@ -300,6 +301,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
 
   // Filter states
   const [category, setCategory] = useState('');
+  const [subCategory, setSubCategory] = useState('');
   const [season, setSeason] = useState('');
   const [isFavorite, setIsFavorite] = useState<boolean | null>(null);
   const [search, setSearch] = useState('');
@@ -371,6 +373,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
       };
 
       if (category) params.category = category;
+      if (subCategory) params.tag = subCategory;
       if (season) params.season = season;
       if (isFavorite !== null) params.isFavorite = isFavorite.toString();
       if (debouncedSearch) params.search = debouncedSearch;
@@ -418,7 +421,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
 
   useEffect(() => {
     fetchItems();
-  }, [category, season, isFavorite, debouncedSearch, conditionFilter, activeClosetId, orderBy, page]);
+  }, [category, subCategory, season, isFavorite, debouncedSearch, conditionFilter, activeClosetId, orderBy, page]);
 
   // Smart polling for items in processing or pending status
   useEffect(() => {
@@ -583,15 +586,16 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
           {/* Column 1: Categories Pills */}
           <div className="space-y-2 text-left">
             <label className="text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">Danh mục</label>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap scrollbar-hide">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap md:flex-wrap scrollbar-hide">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat.value}
                   onClick={() => {
                     setCategory(cat.value);
+                    setSubCategory('');
                     setPage(1);
                   }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
                     category === cat.value
                       ? 'bg-[#2A2521] dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
                       : 'bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -606,7 +610,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
           {/* Column 2: Season filter */}
           <div className="space-y-2 text-left">
             <label className="text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">Mùa phù hợp</label>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap scrollbar-hide">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap md:flex-wrap scrollbar-hide">
               {SEASONS.map((se) => (
                 <button
                   key={se.value}
@@ -614,7 +618,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
                     setSeason(se.value);
                     setPage(1);
                   }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
                     season === se.value
                       ? 'bg-[#8A9A5B] text-white shadow-xs'
                       : 'bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -629,7 +633,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
           {/* Column 3: Condition filter */}
           <div className="space-y-2 text-left col-span-1 md:col-span-2 lg:col-span-1">
             <label className="text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">Tình trạng</label>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap scrollbar-hide">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap md:flex-wrap scrollbar-hide">
               {[
                 { value: '', label: 'Tất cả' },
                 { value: 'new', label: '✨ Mới' },
@@ -643,7 +647,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
                     setConditionFilter(cond.value);
                     setPage(1);
                   }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
                     conditionFilter === cond.value
                       ? 'bg-[#C4704F] text-white shadow-xs'
                       : 'bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -656,6 +660,46 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
           </div>
 
         </div>
+
+        {/* Sub-category filter pills when a category is selected */}
+        {category && SUB_CATEGORIES_BY_CATEGORY[category] && (
+          <div className="pt-3 border-t border-stone-100 dark:border-stone-800 space-y-2 text-left animate-in fade-in duration-200">
+            <label className="text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block">
+              Kiểu đồ chi tiết
+            </label>
+            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap md:flex-wrap scrollbar-hide">
+              <button
+                onClick={() => {
+                  setSubCategory('');
+                  setPage(1);
+                }}
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  subCategory === ''
+                    ? 'bg-[#C4704F] text-white shadow-xs'
+                    : 'bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+                }`}
+              >
+                Tất cả
+              </button>
+              {SUB_CATEGORIES_BY_CATEGORY[category].map((sub) => (
+                <button
+                  key={sub}
+                  onClick={() => {
+                    setSubCategory(subCategory === sub ? '' : sub);
+                    setPage(1);
+                  }}
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    subCategory === sub
+                      ? 'bg-[#C4704F] text-white shadow-xs'
+                      : 'bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/70 dark:border-stone-700/70'
+                  }`}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {error && (

@@ -3,6 +3,7 @@ import { apiClient } from '../../api/client';
 import type { ClothingItem } from '../../../../shared/types';
 import { Upload, Camera, X, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { useClosetStore } from '../../store/closetStore';
+import { SUB_CATEGORIES_BY_CATEGORY } from '../../utils/subCategories';
 
 interface ItemFormProps {
   initialItem?: ClothingItem | null;
@@ -232,6 +233,19 @@ export default function ItemForm({ initialItem, onSuccess, onCancel }: ItemFormP
     }
   };
 
+
+  const activeTags = tagsInput
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const toggleSubCategoryTag = (sub: string) => {
+    const exists = activeTags.some((t) => t.toLowerCase() === sub.toLowerCase());
+    const next = exists
+      ? activeTags.filter((t) => t.toLowerCase() !== sub.toLowerCase())
+      : [...activeTags, sub];
+    setTagsInput(next.join(', '));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -524,6 +538,33 @@ export default function ItemForm({ initialItem, onSuccess, onCancel }: ItemFormP
                 </select>
               </div>
             </div>
+
+            {SUB_CATEGORIES_BY_CATEGORY[category] && (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+                  Kiểu đồ chi tiết (chọn nhanh)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUB_CATEGORIES_BY_CATEGORY[category].map((sub) => {
+                    const isSelected = activeTags.some((t) => t.toLowerCase() === sub.toLowerCase());
+                    return (
+                      <button
+                        key={sub}
+                        type="button"
+                        onClick={() => toggleSubCategoryTag(sub)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                          isSelected
+                            ? 'bg-[#C4704F] text-white shadow-xs'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        }`}
+                      >
+                        {sub}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div>
