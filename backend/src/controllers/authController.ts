@@ -7,11 +7,11 @@ const ACCESS_TOKEN_SECRET = process.env.JWT_ACCESS_SECRET || 'default_access_sec
 const REFRESH_TOKEN_SECRET = process.env.JWT_REFRESH_SECRET || 'default_refresh_secret';
 
 const generateAccessToken = (userId: string) => {
-  return jwt.sign({ userId }, ACCESS_TOKEN_SECRET, { expiresIn: '15m' });
+  return jwt.sign({ userId }, ACCESS_TOKEN_SECRET, { expiresIn: '30d' });
 };
 
 const generateRefreshToken = (userId: string) => {
-  return jwt.sign({ userId }, REFRESH_TOKEN_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ userId }, REFRESH_TOKEN_SECRET, { expiresIn: '90d' });
 };
 
 const setRefreshTokenCookie = (res: Response, token: string) => {
@@ -20,7 +20,7 @@ const setRefreshTokenCookie = (res: Response, token: string) => {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxAge: 90 * 24 * 60 * 60 * 1000, // 90 days
   });
 };
 
