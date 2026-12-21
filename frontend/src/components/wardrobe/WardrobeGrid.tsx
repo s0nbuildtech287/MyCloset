@@ -343,6 +343,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
 
   // Pagination states
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
   // Debounce search input
@@ -369,7 +370,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
 
       const params: any = {
         page,
-        limit: 10,
+        limit: pageSize,
       };
 
       if (category) params.category = category;
@@ -421,7 +422,7 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
 
   useEffect(() => {
     fetchItems();
-  }, [category, subCategory, season, isFavorite, debouncedSearch, conditionFilter, activeClosetId, orderBy, page]);
+  }, [category, subCategory, season, isFavorite, debouncedSearch, conditionFilter, activeClosetId, orderBy, page, pageSize]);
 
   // Smart polling for items in processing or pending status
   useEffect(() => {
@@ -925,26 +926,52 @@ export default function WardrobeGrid({ onEditItem }: WardrobeGridProps) {
         </div>
       )}
 
-      {/* Pagination control */}
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center gap-3 pt-6">
-          <button
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-            className="px-3 py-1.5 text-xs font-semibold border border-stone-200 dark:border-stone-700 rounded-lg text-stone-600 dark:text-stone-400 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
-          >
-            Trước
-          </button>
-          <span className="text-xs text-stone-500 dark:text-stone-400">
-            Trang {page} / {totalPages}
-          </span>
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage(page + 1)}
-            className="px-3 py-1.5 text-xs font-semibold border border-stone-200 dark:border-stone-700 rounded-lg text-stone-600 dark:text-stone-400 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
-          >
-            Sau
-          </button>
+      {/* Pagination & page-size control */}
+      {items.length > 0 && (
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-6">
+          <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+            <span>Hiển thị:</span>
+            {[10, 20, 30, 50].map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                  pageSize === size
+                    ? 'bg-[#C4704F] text-white shadow-xs'
+                    : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+            <span>món/trang</span>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-3">
+              <button
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+                className="px-3 py-1.5 text-xs font-semibold border border-stone-200 dark:border-stone-700 rounded-lg text-stone-600 dark:text-stone-400 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+              >
+                Trước
+              </button>
+              <span className="text-xs text-stone-500 dark:text-stone-400">
+                Trang {page} / {totalPages}
+              </span>
+              <button
+                disabled={page === totalPages}
+                onClick={() => setPage(page + 1)}
+                className="px-3 py-1.5 text-xs font-semibold border border-stone-200 dark:border-stone-700 rounded-lg text-stone-600 dark:text-stone-400 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+              >
+                Sau
+              </button>
+            </div>
+          )}
         </div>
       )}
 
